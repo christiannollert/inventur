@@ -168,9 +168,15 @@ $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f
 
 /* ---------- Installation ---------- */
 let prompt=null,no=false;
-const offer=()=>{$('inst').hidden=!prompt||no||installed()};
+/* Mit Knopf, sobald der Browser es erlaubt. Sonst beim ersten Start eine Anleitung; fürs iPhone gibt es eine eigene. */
+const mobil=/Android/.test(navigator.userAgent);
+const offer=()=>{
+ $('inst').hidden=no||installed()||!(prompt||(!cfg&&!iOS));$('install').hidden=!prompt;
+ $('insttext').textContent=prompt?'Dann hast du ein eigenes Symbol, und die App läuft auch ohne Netz.'
+  :mobil?'Tippe im Menü des Browsers (drei Punkte) auf „App installieren“ oder „Zum Startbildschirm hinzufügen“. Fehlt beides, wähle dort zuerst „In Chrome öffnen“.'
+  :'Klicke in Chrome oder Edge auf das Installieren-Symbol rechts in der Adressleiste. In anderen Browsern fehlt es oft, dann öffne diese Seite in Chrome oder Edge.'};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;offer()});
-addEventListener('appinstalled',()=>{prompt=null;offer()});
+addEventListener('appinstalled',()=>{prompt=null;no=true;offer()});
 $('install').onclick=async()=>{const p=prompt;prompt=null;offer();await p?.prompt()};
 $('later').onclick=()=>{no=true;offer()};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

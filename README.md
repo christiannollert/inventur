@@ -16,7 +16,7 @@ Eine Vorratsliste, die Sätze versteht. Du sagst oder tippst „noch 3 Packungen
 
 - **Android (Chrome):** auf „Installieren“ tippen, oder im Browser-Menü „App installieren“ wählen.
 - **iPhone (Safari):** Teilen, dann „Zum Home-Bildschirm“. Die Auswahl zum Speicherort erst danach in der installierten App treffen, denn sie hat einen eigenen Speicher.
-- **PC (Chrome, Edge):** zuerst den Speicherort wählen, dann auf „Installieren“ klicken, oder das Symbol in der Adressleiste nehmen. Danach startest du die App über das Startmenü.
+- **PC (Chrome, Edge):** auf „Installieren“ klicken, oder das Symbol in der Adressleiste nehmen. Danach startest du die App über das Startmenü.
 
 ## Beispiele
 
