@@ -1,5 +1,7 @@
 # Inventur
 
+[![App öffnen und installieren](icons/knopf-installieren.svg)](https://christiannollert.github.io/inventur/)
+
 Eine Vorratsliste, die Sätze versteht. Du sagst oder tippst „noch 3 Packungen Kichererbsen“ oder „eine Dose Tomaten aus dem Keller geholt“, und die App führt den Bestand. Sie zeigt, was nachgekauft werden muss.
 
 - läuft auf Android, iPhone und PC, auch ohne Netz
@@ -10,11 +12,11 @@ Eine Vorratsliste, die Sätze versteht. Du sagst oder tippst „noch 3 Packungen
 
 ## Installieren
 
-Öffne die Adresse der App im Browser.
+Öffne **[christiannollert.github.io/inventur](https://christiannollert.github.io/inventur/)** im Browser. Herunterladen musst du nichts, auch nicht über den grünen Knopf „Code“.
 
 - **Android (Chrome):** auf „Installieren“ tippen, oder im Browser-Menü „App installieren“ wählen.
 - **iPhone (Safari):** Teilen, dann „Zum Home-Bildschirm“. Die Auswahl zum Speicherort erst danach in der installierten App treffen, denn sie hat einen eigenen Speicher.
-- **PC (Chrome, Edge):** auf „Installieren“ klicken, oder das Symbol in der Adressleiste nehmen.
+- **PC (Chrome, Edge):** zuerst den Speicherort wählen, dann auf „Installieren“ klicken, oder das Symbol in der Adressleiste nehmen. Danach startest du die App über das Startmenü.
 
 ## Beispiele
 
