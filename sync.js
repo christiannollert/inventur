@@ -32,18 +32,24 @@ export function clean(list){
   if(v.min===null)o.min=null;else if(typeof v.min==='number'&&v.min>=0)o.min=v.min;
   m.set(v.id,o)}
  return m}
-export const pack=items=>JSON.stringify({app:'inventur',version:1,items:[...items].map(([id,v])=>({id,...v})).sort((a,b)=>a.id<b.id?-1:1)},null,1);
+/* Einstellungen, die für alle Geräte gelten: {nachkaufen, at}. null = nie geändert. Die neuere gewinnt. */
+export const cleanEin=e=>e&&typeof e.nachkaufen==='number'&&e.nachkaufen>=0&&e.nachkaufen<=99&&e.at>0?{nachkaufen:e.nachkaufen,at:+e.at}:null;
+export const neuer=(a,b)=>(b?.at||0)>(a?.at||0)?b:a;
+export const readEin=text=>cleanEin(JSON.parse(text)?.einstellungen);
+export const pack=(items,ein=null)=>JSON.stringify({app:'inventur',version:1,...(ein?{einstellungen:ein}:{}),items:[...items].map(([id,v])=>({id,...v})).sort((a,b)=>a.id<b.id?-1:1)},null,1);
 export function unpack(text){const j=JSON.parse(text);if(j?.app!=='inventur'||!Array.isArray(j.items))throw{code:'format'};return clean(j.items)}
 
 /** Holt den Stand, führt zusammen, schreibt nur bei offenen Änderungen. Liefert den neuen gemeinsamen Stand.
+ *  ein: Einstellungen dieses Geräts. Ergebnis: {items, ein}.
  *  ort: {read() -> {rev, text|null}, write(text, rev)}; write wirft {code:'konflikt'}, wenn sich rev geändert hat. */
-export async function sync(ort,local,pending){
+export async function sync(ort,local,pending,ein=null){
  for(let n=0;;n++){
   const {rev,text}=await ort.read();
-  let items=new Map();
-  if(text!==null)try{items=unpack(text)}catch{throw{code:'format'}}
-  if(!pending.size)return items;
+  let items=new Map(),fern=null;
+  if(text!==null)try{items=unpack(text);fern=readEin(text)}catch{throw{code:'format'}}
+  const e=neuer(fern,ein);
+  if(!pending.size&&e===fern)return{items,ein:e};
   const next=merge(items,local,pending);
-  if(text!==null&&pack(next)===pack(items))return next;
-  try{await ort.write(pack(next),rev);return next}
+  if(text!==null&&pack(next,e)===pack(items,fern))return{items:next,ein:e};
+  try{await ort.write(pack(next,e),rev);return{items:next,ein:e}}
   catch(e){if(e.code!=='konflikt'||n>=3)throw e;await new Promise(r=>setTimeout(r,300+Math.random()*900))}}}

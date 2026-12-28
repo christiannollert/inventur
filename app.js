@@ -1,4 +1,4 @@
-import {parse,unitOf,cap,stem,minOf,buy,fmt,uname,amount} from './parser.js';
+import {parse,unitOf,cap,stem,minOf,stdOf,setStandard,STANDARD,buy,fmt,uname,amount} from './parser.js';
 import {apply} from './bestand.js';
 import * as S from './sync.js';
 import * as O from './orte.js';
@@ -8,12 +8,14 @@ const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.ap
 /* ---------- Speicher ---------- */
 let items=new Map(),pending=new Map(),cfg=null; // cfg: null = noch nicht gewählt, {mode:'local'}, {mode:'github',repo,token}, {mode:'dropbox',refresh} oder {mode:'datei',name}
 let last=null,place='';
+let ein=null; // gemeinsame Einstellungen, siehe sync.js
+const nimmEin=e=>{ein=S.neuer(ein,e);setStandard(ein?.nachkaufen??STANDARD)};
 const linked=()=>!!cfg&&cfg.mode!=='local';
 function load(){
  let j=null;try{j=JSON.parse(localStorage.getItem(KEY))}catch{}
- items=S.clean(j?.items);pending=new Map(Array.isArray(j?.pending)?j.pending:[]);cfg=j?.cfg||null}
+ items=S.clean(j?.items);pending=new Map(Array.isArray(j?.pending)?j.pending:[]);cfg=j?.cfg||null;nimmEin(S.cleanEin(j?.ein))}
 function save(){
- try{localStorage.setItem(KEY,JSON.stringify({cfg,pending:[...pending],items:[...items].map(([id,v])=>({id,...v}))}));return true}
+ try{localStorage.setItem(KEY,JSON.stringify({cfg,ein,pending:[...pending],items:[...items].map(([id,v])=>({id,...v}))}));return true}
  catch{say('Nicht gespeichert: Der Browser lässt hier keinen Speicher zu.');return false}}
 addEventListener('storage',e=>{if(e.key===KEY){load();view()}});
 
@@ -39,15 +41,15 @@ async function run(){
  if(!linked()||running)return;
  running=true;clearTimeout(timer);const c=cfg,snap=new Map(items),sent=new Map(pending);
  try{
-  const shared=await S.sync(O.ort(c),snap,sent);
+  const {items:shared,ein:e}=await S.sync(O.ort(c),snap,sent,ein);
   if(cfg!==c)return;
   // Was während der Übertragung dazukam, bleibt offen und wird obenauf gelegt
   const rest=new Map();
   for(const [id,p] of pending){const s=sent.get(id);if(s===p)continue;
    rest.set(id,s&&!p.del&&!p.set&&!s.del?{...p,d:(p.d||0)-(s.d||0),neu:undefined}:p)}
-  items=S.merge(shared,items,rest);pending=rest;save();draw();
+  items=S.merge(shared,items,rest);pending=rest;nimmEin(e);save();draw();
   line('Abgeglichen um '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr.');
-  if(rest.size)timer=setTimeout(run,1000);
+  if(rest.size||(ein?.at||0)>(e?.at||0))timer=setTimeout(run,1000);
  }catch(e){if(cfg===c)line(ERR[e?.code]||ERR.server,e?.code==='erlaubnis')}
  finally{running=false}}
 setInterval(()=>{if(!document.hidden)run()},60000);
@@ -93,14 +95,20 @@ $('copy').onclick=async()=>{const t=[...items.values()].filter(buy).map(v=>v.nam
 $('ex').append(...['Ich habe noch 3 Packungen Kichererbsen','2 Dosen Tomaten im Keller und kein Reis mehr','Eine Packung Kichererbsen aus dem Keller geholt','6 Eier gekauft','Klopapier ab 3 Rollen nachkaufen','Was muss ich nachkaufen?'].map(t=>el('button',{type:'button',textContent:t,onclick(){$('say').value=t;$('say').focus()}})));
 
 let eid=null,was=null;
-function edit(id){const v=was=items.get(id);eid=id;$('eName').value=v.name;$('eQty').value=fmt(v.qty);$('eUnit').value=v.unit;$('ePlace').value=v.place||'';const m=minOf(v);$('eMin').value=m===null?'':fmt(m);$('dlg').showModal()}
+function edit(id){const v=was=items.get(id);eid=id;$('eName').value=v.name;$('eQty').value=fmt(v.qty);$('eUnit').value=v.unit;$('ePlace').value=v.place||'';
+ $('eArt').options[0].textContent='Standard ('+fmt(stdOf(v))+')';$('eArt').value=v.min===undefined?'std':v.min===null?'nie':'eigen';
+ $('eMin').value=fmt(minOf(v)??stdOf(v));art();$('dlg').showModal()}
+const art=()=>{$('eMinBox').hidden=$('eArt').value!=='eigen'};
+$('eArt').onchange=art;
+const schritt=d=>()=>{const n=+$('eMin').value.trim().replace(',','.')||0,u=unitOf($('eUnit').value),s=u==='g'||u==='ml'?100:1;$('eMin').value=fmt(Math.max(0,n+d*s))};
+$('eMinus').onclick=schritt(-1);$('ePlus').onclick=schritt(1);
 $('ed').onsubmit=e=>{e.preventDefault();const q=+$('eQty').value.trim().replace(',','.'),n=$('eName').value.trim();
  if(!n)return $('eName').focus();if(!(q>=0)||!$('eQty').value.trim())return $('eQty').select();
- const mt=$('eMin').value.trim(),m=mt?+mt.replace(',','.'):null;if(m!==null&&!(m>=0))return $('eMin').select();
+ const mt=$('eMin').value.trim(),m=mt?+mt.replace(',','.'):NaN,a=$('eArt').value;if(a==='eigen'&&!(m>=0))return $('eMin').select();
  // Menge nicht angefasst: aktuellen Stand behalten, falls ein anderes Gerät inzwischen gezählt hat
  const keep=fmt(was.qty)===$('eQty').value.trim(),cur=items.get(eid)||was;
  const w={name:n,qty:keep?cur.qty:q,unit:unitOf($('eUnit').value),place:cap($('ePlace').value.trim()),at:Date.now()};
- if(was.min!==undefined||m!==minOf(was))w.min=m;
+ if(a!=='std')w.min=a==='nie'?null:m;
  commit([[eid,w]],new Set(keep?[]:[eid]));say(n+' geändert',true);$('dlg').close()};
 $('cancel').onclick=()=>$('dlg').close();
 $('del').onclick=()=>{const n=was.name;commit([[eid,null]]);say(n+' gelöscht',true);$('dlg').close()};
@@ -123,9 +131,9 @@ $('zu').onclick=()=>{setup=false;view()};
 
 /* Vorhandene Liste dieses Geräts mitnehmen; gleiche Einträge am gemeinsamen Ort behalten Vorrang */
 async function verknuepfe(next,o,gleich,text){
- const old=cfg,shared=await S.sync(o,items,gleich?pending:new Map([...items].map(([id])=>[id,{neu:true,d:0}])));
+ const old=cfg,{items:shared,ein:e}=await S.sync(o,items,gleich?pending:new Map([...items].map(([id])=>[id,{neu:true,d:0}])),ein);
  if(old!==cfg)return;
- cfg=next;items=shared;pending=new Map();save();navigator.storage?.persist?.().catch(()=>{});
+ cfg=next;items=shared;pending=new Map();nimmEin(e);save();navigator.storage?.persist?.().catch(()=>{});
  setup=false;form('choose');view();line(text)}
 const versuch=async(btn,err,f)=>{btn.disabled=true;$(err).textContent='';try{await f()}catch(x){if(x?.name!=='AbortError')$(err).textContent=ERR[x?.code]||ERR.server}finally{btn.disabled=false}};
 
@@ -153,18 +161,24 @@ const nimm=neu=>e=>versuch(e.currentTarget,'fierr',async()=>{
 $('fNeu').onclick=nimm(true);$('fAuf').onclick=nimm(false);
 
 const wo=()=>({local:'Die Liste liegt nur auf diesem Gerät.',github:'Abgleich über GitHub: '+cfg.repo+'. ',dropbox:'Abgleich über Dropbox: Apps, Inventur-Ordner, inventur.json. ',datei:'Abgleich über die Datei '+cfg.name+'. '})[cfg.mode];
-$('gear').onclick=()=>{$('smode').textContent=wo()+(linked()?state:'');$('sNow').hidden=$('sOff').hidden=!linked();$('iosTip').hidden=!(iOS&&!installed());$('sd').showModal()};
+$('gear').onclick=()=>{$('smode').textContent=wo()+(linked()?state:'');zeigStd();$('sNow').hidden=$('sOff').hidden=!linked();$('iosTip').hidden=!(iOS&&!installed());$('sd').showModal()};
+/* Standard fürs Nachkaufen: wirkt sofort und gilt nach dem Abgleich auf allen Geräten */
+const std=()=>ein?.nachkaufen??STANDARD;
+const zeigStd=()=>{const n=std();$('stdN').textContent=n;$('stdM').disabled=n<=0;$('stdP').disabled=n>=99;
+ $('stdT').textContent=(n===0?'Meldet Artikel erst, wenn nichts mehr da ist.':'Meldet Artikel, sobald nur noch '+n+' da '+(n===1?'ist':'sind')+'.')+' Zurzeit auf der Liste: '+[...items.values()].filter(buy).length+'.'};
+const stelle=d=>()=>{nimmEin({nachkaufen:Math.min(99,Math.max(0,std()+d)),at:Math.max(Date.now(),(ein?.at||0)+1)});save();draw();zeigStd();later()};
+$('stdM').onclick=stelle(-1);$('stdP').onclick=stelle(1);
 $('sLink').onclick=()=>{$('sd').close();setup=true;form('choose');view()};
 $('sNow').onclick=async()=>{$('sd').close();if(cfg.mode==='datei')await O.erlaube().catch(()=>{});line('Wird abgeglichen.');run()};
 function loesen(){const c=cfg;if(c.mode==='dropbox')O.dropbox(c).abmelden();
  cfg={mode:'local'};pending=new Map();save();setup=false;view();say('Verknüpfung gelöst. Die Liste bleibt auf diesem Gerät und am bisherigen Ort.'+(c.mode==='github'?' Den Schlüssel kannst du bei GitHub löschen.':''))}
 $('sOff').onclick=()=>{$('sd').close();loesen()};
 $('sClose').onclick=()=>$('sd').close();
-$('sExp').onclick=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0'),u=URL.createObjectURL(new Blob([S.pack(items)],{type:'application/json'}));
+$('sExp').onclick=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0'),u=URL.createObjectURL(new Blob([S.pack(items,ein)],{type:'application/json'}));
  el('a',{href:u,download:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'_Inventur.json'}).click();setTimeout(()=>URL.revokeObjectURL(u),10000)};
 $('sImp').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;$('sd').close();
- try{const m=S.unpack(await f.text());commit([...m],new Set(m.keys()));say(m.size+' Einträge eingelesen.',true)}catch{say('Diese Datei ist keine Inventur-Sicherung.')}};
+ try{const t=await f.text(),m=S.unpack(t);nimmEin(S.readEin(t));commit([...m],new Set(m.keys()));say(m.size+' Einträge eingelesen.',true)}catch{say('Diese Datei ist keine Inventur-Sicherung.')}};
 
 /* ---------- Installation ---------- */
 let prompt=null,no=false;

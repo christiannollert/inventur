@@ -64,12 +64,16 @@
 <dialog id="dlg"><form id="ed" method="dialog"><h2>Eintrag ändern</h2>
 <label>Name<input id="eName" required></label>
 <div class="two"><label>Menge<input id="eQty" inputmode="decimal" required></label><label>Einheit<input id="eUnit" placeholder="ohne"></label></div>
-<div class="two"><label>Ort<input id="ePlace" placeholder="ohne"></label><label>Nachkaufen ab Rest<input id="eMin" inputmode="decimal" placeholder="nie"></label></div>
+<div class="two"><label>Ort<input id="ePlace" placeholder="ohne"></label><label>Nachkaufen<select id="eArt"><option value="std">Standard</option><option value="eigen">Eigener Wert</option><option value="nie">Nie</option></select></label></div>
+<div class="zahl" id="eMinBox" hidden><span id="eMinL">Bei Bestand</span><button type="button" class="st" id="eMinus" aria-label="Schwelle senken">−</button><input id="eMin" inputmode="decimal" aria-labelledby="eMinL"><button type="button" class="st" id="ePlus" aria-label="Schwelle erhöhen">+</button></div>
 <div class="acts"><button class="pri" value="ok">Speichern</button><button type="button" id="cancel">Abbrechen</button><button type="button" id="del">Löschen</button></div></form></dialog>
 
-<dialog id="sd"><h2>Einstellungen</h2><p id="smode"></p>
+<dialog id="sd"><h2>Einstellungen</h2>
+<div class="zahl"><span>Nachkaufen bei Bestand</span><button type="button" class="st" id="stdM" aria-label="Standard senken">−</button><output id="stdN"></output><button type="button" class="st" id="stdP" aria-label="Standard erhöhen">+</button></div>
+<p id="stdT" role="status"></p><p>Gilt für alle Artikel ohne eigenen Wert. Einen eigenen Wert stellst du ein, indem du in der Liste auf den Artikel tippst.</p>
+<h3>Speicherort</h3><p id="smode"></p>
 <div class="acts"><button id="sLink" type="button">Speicherort ändern</button><button id="sNow" type="button">Jetzt abgleichen</button><button id="sOff" type="button">Verknüpfung lösen</button></div>
-<p>Sicherung: als Datei speichern oder eine Datei einlesen. Einlesen ergänzt die Liste, gleiche Einträge werden ersetzt.</p>
+<h3>Sicherung</h3><p>Als Datei speichern oder eine Datei einlesen. Einlesen ergänzt die Liste, gleiche Einträge werden ersetzt.</p>
 <div class="acts"><button id="sExp" type="button">Liste sichern</button><button id="sImp" type="button">Liste einlesen</button></div><input type="file" id="file" accept=".json,application/json" hidden>
 <p id="iosTip" hidden>Installieren auf dem iPhone: in Safari auf Teilen, dann „Zum Home-Bildschirm“.</p>
 <div class="acts"><button class="pri" id="sClose" type="button">Fertig</button></div></dialog>

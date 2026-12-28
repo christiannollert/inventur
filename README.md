@@ -31,7 +31,7 @@ Eine Vorratsliste, die Sätze versteht. Du sagst oder tippst „noch 3 Packungen
 | Marmelade nicht mehr nachkaufen | meldet diesen Eintrag nie |
 | Was muss ich nachkaufen? | nennt die Einkaufsliste |
 
-Ohne eigene Schwelle meldet die App: Packungen, Dosen, Gläser und Ähnliches ab der letzten, Kilo und Liter ab 1, Klopapier ab 2 Rollen, alles ohne Einheit bei 0.
+Ab welchem Bestand die App etwas zum Nachkaufen meldet, stellst du unter Einstellungen für alle Artikel ein (am Anfang 1). Einzelne Artikel können davon abweichen: in der Liste auf den Artikel tippen und einen eigenen Wert oder „Nie“ wählen. Klopapier meldet sie eins früher, Gramm und Milliliter erst bei 0.
 
 ## Speicherorte
 

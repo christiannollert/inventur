@@ -15,9 +15,13 @@ export const stem=s=>{s=s.toLowerCase().replace(/ß/g,'ss').normalize('NFD').rep
 const PLACE=/(?:^|\s)(?:im|in der|in dem|auf dem|in den|in die|unter der|unter dem)\s+((?:\S*(?:keller|küche|schrank|regal|kammer|garage|truhe|fach|speicher|dachboden|bad|badezimmer|flur|schublade|garten|laube|balkon|büro|kühler))(?=\s|$))/i;
 
 const OUT=new RegExp(PLACE.source.replace('im|in der|in dem|auf dem|in den|in die|unter der|unter dem','aus dem|aus der|vom|von der'),'i');
-/* Nachkaufen ab: eigener Wert (null = nie), sonst Vorgabe */
-const defMin=v=>/^(klopapi|toilettenpapi)/.test(stem(v.name))?2:!v.unit||v.unit==='g'||v.unit==='ml'?0:1;
-export const minOf=v=>v.min===undefined?defMin(v):v.min;
+/* Nachkaufen ab: eigener Wert (null = nie), sonst der Standard aus den Einstellungen.
+   Gramm und Milliliter erst bei 0, denn "ab 2" meint Packungen. Klopapier eins früher. */
+export const STANDARD=1;
+let standard=STANDARD;
+export const setStandard=n=>{standard=n};
+export const stdOf=v=>v.unit==='g'||v.unit==='ml'?0:/^(klopapi|toilettenpapi)/.test(stem(v.name))?standard+1:standard;
+export const minOf=v=>v.min===undefined?stdOf(v):v.min;
 export const buy=v=>{const m=minOf(v);return m!==null&&v.qty<=m};
 
 /* Mehl: "550er Mehl", "Weizenmehl 550", "Typ 550" werden zu "Weizenmehl Typ#550", damit die Nummer nicht als Menge zählt */
