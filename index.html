@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Inventur</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Vorratsliste per Sprache: sagen, was da ist, und sehen, was nachgekauft werden muss.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com https://api.dropboxapi.com https://content.dropboxapi.com; img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffcf3f">
+<meta name="apple-mobile-web-app-title" content="Inventur">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-180.png">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header><div class="in"><div class="top"><h1>Inventur</h1><button id="gear" type="button" hidden>Einstellungen</button></div>
+<div id="entry" hidden>
+<form id="f"><input id="say" autocomplete="off" enterkeyhint="done" aria-label="Was hast du noch?" placeholder="Noch 3 Packungen Kichererbsen">
+<button type="button" id="mic" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg><span id="mict">Sprechen</span></button>
+<button id="go">Eintragen</button></form>
+<div id="fb"><span id="msg" role="status"></span><button id="undo" type="button" hidden>Rückgängig</button></div>
+<div id="syncbox" hidden><p id="syncline" role="status"></p><button id="allow" type="button" hidden>Zugriff erlauben</button></div></div>
+<p id="hello" hidden>Vorräte per Sprache zählen und sehen, was nachgekauft werden muss.</p></div></header>
+
+<section id="setup" class="in" hidden>
+<div id="choose"><h2>Wo soll deine Liste liegen?</h2>
+<p>Du kannst das später in den Einstellungen ändern. Die Liste bleibt dabei erhalten.</p>
+<button class="pick" id="pLocal" type="button"><b>Nur auf diesem Gerät</b><span>Kein Konto nötig. Die Liste bleibt auf diesem Gerät und geht mit ihm verloren, wenn du sie nicht sicherst.</span></button>
+<button class="pick" id="pDx" type="button"><b>Dropbox</b><span>Handy und PC zeigen denselben Stand. Du meldest dich einmal an. Die App sieht nur ihren eigenen Ordner.</span></button>
+<button class="pick" id="pFi" type="button"><b>Datei selbst wählen</b><span>Die Liste liegt, wo du willst, zum Beispiel in deinem Ordner von OneDrive, Google Drive oder Nextcloud. Gedacht für den PC.</span></button>
+<button class="pick" id="pGit" type="button"><b>GitHub</b><span>Für Leute, die GitHub schon nutzen. Braucht ein privates Repository und einen Zugangsschlüssel.</span></button>
+<div class="acts"><button id="zu" type="button">Abbrechen</button></div>
+<div class="box" id="ios" hidden><p><b>Auf dem iPhone zuerst installieren</b></p><p>Tippe in Safari auf Teilen, dann auf „Zum Home-Bildschirm“. Öffne die App danach von dort und triff die Auswahl erst dann, denn die installierte App hat einen eigenen Speicher.</p></div></div>
+<form id="gh" hidden><h2>Mit GitHub verknüpfen</h2>
+<ol><li>Lege auf <a href="https://github.com/new" target="_blank" rel="noopener">github.com/new</a> ein neues Repository an, zum Beispiel „meine-inventur“. Stell es auf <b>Private</b>.</li>
+<li>Erstelle einen <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Zugangsschlüssel</a> (fine-grained token). Wähle „Only select repositories“ und nur dieses Repository.</li>
+<li>Gib unter „Permissions“ nur bei <b>Contents</b> das Recht „Read and write“.</li>
+<li>Trag beides hier ein. Auf dem zweiten Gerät nimmst du dasselbe Repository.</li></ol>
+<label for="repo">Repository</label><input type="text" id="repo" placeholder="name/meine-inventur" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+<label for="tok">Zugangsschlüssel</label><input type="password" id="tok" autocomplete="off" placeholder="github_pat_" required>
+<p>Der Schlüssel bleibt auf diesem Gerät und geht nur an GitHub. Wer dein entsperrtes Gerät hat, kann ihn auslesen. Darum soll er nur dieses eine Repository öffnen.</p>
+<p id="gherr" class="err" role="alert"></p>
+<div class="acts"><button class="pri" id="link">Verknüpfen</button><button type="button" class="back">Zurück</button></div></form>
+<form id="dx" hidden><h2>Mit Dropbox verknüpfen</h2>
+<ol><li><a id="dxgo" target="_blank" rel="noopener">Dropbox öffnen</a>, anmelden und die App erlauben.</li><li>Dropbox zeigt dir einen Code. Kopiere ihn.</li><li>Füg ihn hier ein. Auf dem zweiten Gerät machst du dasselbe.</li></ol>
+<label for="code">Code von Dropbox</label><input type="text" id="code" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+<p id="dxerr" class="err" role="alert"></p>
+<div class="acts"><button class="pri" id="dxlink">Verknüpfen</button><button type="button" class="back">Zurück</button></div></form>
+<div id="fi" hidden><h2>Datei selbst wählen</h2>
+<p>Leg auf dem ersten Gerät eine neue Datei in einem Ordner an, den dein Cloud-Dienst abgleicht. Auf dem zweiten Gerät öffnest du dieselbe Datei.</p>
+<p>Den Abgleich zwischen den Geräten macht der Cloud-Dienst. Der Browser kann nach einem Neustart erneut um Erlaubnis für die Datei bitten.</p>
+<p id="fierr" class="err" role="alert"></p>
+<div class="acts"><button class="pri" id="fNeu" type="button">Neue Datei anlegen</button><button id="fAuf" type="button">Vorhandene öffnen</button><button type="button" class="back">Zurück</button></div></div>
+</section>
+
+<main class="in" hidden>
+<div class="box" id="inst" hidden><p>Die App lässt sich auf diesem Gerät installieren und läuft dann auch ohne Netz.</p><button class="pri" id="install" type="button">Installieren</button> <button id="later" type="button">Nicht jetzt</button></div>
+<section id="empty" hidden><h2>Noch nichts eingetragen</h2><p>Sag oder tippe, was da ist. Diese Sätze versteht die App, ein Tipp übernimmt sie ins Feld:</p><div id="ex"></div></section>
+<div id="list" hidden>
+<div class="bar"><input id="q" type="search" placeholder="Suchen" aria-label="Liste durchsuchen"><div id="places"></div></div>
+<div id="nonebox"><div class="head"><h2>Nachkaufen <span id="n0"></span></h2><button class="link" id="copy" type="button">Einkaufsliste kopieren</button></div><ul id="none"></ul></div>
+<div class="head"><h2>Vorrat <span id="n1"></span></h2></div><ul id="have"></ul>
+</div></main>
+
+<dialog id="dlg"><form id="ed" method="dialog"><h2>Eintrag ändern</h2>
+<label>Name<input id="eName" required></label>
+<div class="two"><label>Menge<input id="eQty" inputmode="decimal" required></label><label>Einheit<input id="eUnit" placeholder="ohne"></label></div>
+<div class="two"><label>Ort<input id="ePlace" placeholder="ohne"></label><label>Nachkaufen ab Rest<input id="eMin" inputmode="decimal" placeholder="nie"></label></div>
+<div class="acts"><button class="pri" value="ok">Speichern</button><button type="button" id="cancel">Abbrechen</button><button type="button" id="del">Löschen</button></div></form></dialog>
+
+<dialog id="sd"><h2>Einstellungen</h2><p id="smode"></p>
+<div class="acts"><button id="sLink" type="button">Speicherort ändern</button><button id="sNow" type="button">Jetzt abgleichen</button><button id="sOff" type="button">Verknüpfung lösen</button></div>
+<p>Sicherung: als Datei speichern oder eine Datei einlesen. Einlesen ergänzt die Liste, gleiche Einträge werden ersetzt.</p>
+<div class="acts"><button id="sExp" type="button">Liste sichern</button><button id="sImp" type="button">Liste einlesen</button></div><input type="file" id="file" accept=".json,application/json" hidden>
+<p id="iosTip" hidden>Installieren auf dem iPhone: in Safari auf Teilen, dann „Zum Home-Bildschirm“.</p>
+<div class="acts"><button class="pri" id="sClose" type="button">Fertig</button></div></dialog>
+<noscript>Diese App braucht JavaScript.</noscript>
+<script type="module" src="app.js"></script></body></html>
